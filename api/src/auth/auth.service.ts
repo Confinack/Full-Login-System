@@ -18,6 +18,8 @@ import { VerifyOtpDTO } from './otp/dto/verify-otp.dto.js';
 import { LoginDTO } from './dto/login.dto.js';
 import { ResetPasswordDTO } from './password-reset/dto/verify-password-reset-token.dto.js';
 
+import { IPayloadJWT } from "../common/interfaces/jwt-payload.interface.js";
+
 import { PasswordresetService } from './password-reset/password-reset.service.js';
 
 @Injectable()
@@ -63,8 +65,9 @@ export class AuthService {
         await this.userService.update(user.id, {isVerified: true});
         await this.otpService.deleteOTP(data);
 
-        const {id, email} = user;
-        const access_token = this.jwtService.sign({id, email});
+        const {id: sub, email} = user;
+        const payload: IPayloadJWT = {sub, email};
+        const access_token = this.jwtService.sign(payload);
         return {message: "User verified successfully", access_token};
     }
 
@@ -76,8 +79,9 @@ export class AuthService {
         
         if (!user.isVerified){throw new ForbiddenException("User has not completed OTP validation")};
         
-        const {id, email} = user;
-        const access_token = this.jwtService.sign({id, email});
+        const {id: sub, email} = user;
+        const payload: IPayloadJWT = {sub, email};
+        const access_token = this.jwtService.sign(payload);
         return access_token;
     }
 

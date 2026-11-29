@@ -8,6 +8,7 @@ import {
   HttpCode,
   HttpStatus
 } from '@nestjs/common';
+
 import { AuthService } from './auth.service.js';
 
 import { RegisterUserDTO } from '../users/dto/register-users.dto.js';
