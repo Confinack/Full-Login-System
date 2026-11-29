@@ -5,6 +5,11 @@ import { MailsenderModule } from './mail-sender/mailsender.module.js';
 import { AuthModule } from './auth/auth.module.js';
 
 @Module({
-  imports: [DatabaseModule, UsersModule, MailsenderModule, AuthModule]
+  imports: [
+    DatabaseModule, 
+    UsersModule, 
+    MailsenderModule, 
+    AuthModule
+  ]
 })
 export class AppModule {}

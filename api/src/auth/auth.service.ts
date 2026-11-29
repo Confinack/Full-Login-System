@@ -11,13 +11,13 @@ import bcrypt from "bcrypt";
 
 import { UsersService } from '../users/users.service.js';
 import { OtpService } from './otp/otp.service.js';
+import { JwtService } from "@nestjs/jwt";
 
 import { RegisterUserDTO } from '../users/dto/register-users.dto.js';
 import { VerifyOtpDTO } from './otp/dto/verify-otp.dto.js';
 import { LoginDTO } from './dto/login.dto.js';
 import { ResetPasswordDTO } from './password-reset/dto/verify-password-reset-token.dto.js';
 
-import { ILoginResponse } from './dto/login-response.dto.js';
 import { PasswordresetService } from './password-reset/password-reset.service.js';
 
 @Injectable()
@@ -25,7 +25,8 @@ export class AuthService {
     constructor(
         private readonly userService: UsersService, 
         private readonly otpService: OtpService,
-        private readonly passwordResetService: PasswordresetService
+        private readonly passwordResetService: PasswordresetService,
+        private readonly jwtService: JwtService
     ){};
 
     async register(data: RegisterUserDTO): Promise<{user?: {id: string, email: string}, message?: string}> {
@@ -50,30 +51,34 @@ export class AuthService {
         return {user, message};
     }
 
-    async verifyAccount(data: VerifyOtpDTO): Promise<{status: boolean, message: string}> {
+    async verifyAccount(data: VerifyOtpDTO): Promise<{message: string, access_token?: string}> {
         const user = await this.userService.findFirst({id: data.user_id});
         
         if(!user){throw new NotFoundException("User not found")};
         if(user.isVerified){throw new BadRequestException("User already validated")};
 
         const validation = await this.otpService.verifyOTP(data);
-        if(!validation){return {status: validation, message: "Error verifying user"}};
+        if(!validation){return {message: "Error verifying user"}};
 
         await this.userService.update(user.id, {isVerified: true});
         await this.otpService.deleteOTP(data);
-        return {status: validation, message: "User verified successfully"};
+
+        const {id, email} = user;
+        const access_token = this.jwtService.sign({id, email});
+        return {message: "User verified successfully", access_token};
     }
 
-    async login(data: LoginDTO): Promise<ILoginResponse> {
+    async login(data: LoginDTO): Promise<string> {
         const user = await this.userService.findByEmailWithPassword(data.email);
         const correctPassword = user?.password && await bcrypt.compare(data.password, user.password);
         
         if(!user || !correctPassword){throw new UnauthorizedException("User or password incorrect")};
         
-        const {password, ...safeUser} = user;
-        if (!safeUser.isVerified){throw new ForbiddenException("User has not completed OTP validation")};
+        if (!user.isVerified){throw new ForbiddenException("User has not completed OTP validation")};
         
-        return safeUser;
+        const {id, email} = user;
+        const access_token = this.jwtService.sign({id, email});
+        return access_token;
     }
 
     async forgotPassword(email: string): Promise<void> {

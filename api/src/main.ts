@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
@@ -17,9 +18,9 @@ async function bootstrap() {
 
   const swagger_config = new DocumentBuilder()
     .setTitle("Full login system API")
-    .setDescription("Essa é uma api de autenticação completa desde validação de email via código OTP, redefinição de senha, geração de tokens JWT e utilização de OAuth2")
+    .setDescription("This is a complete authentication API featuring email verification via OTP code, password reset, JWT token generation, and OAuth2 support.")
     .setVersion("1.0")
-    .addTag("Auth", "Rotas de autenticação (registro [já inclui o uso do código OTP], login, redefinição de senha)")
+    .addTag("Auth", "Authentication routes (registration [already includes OTP code verification], login, password reset).")
     .build();
 
   const document = SwaggerModule.createDocument(app, swagger_config);
